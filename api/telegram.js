@@ -4,7 +4,7 @@ export default async function handler(req, res) {
       ok: true,
       service: "VozPago Soporte Telegram",
       bot: "@vozpago_soporte_bot",
-      defaultUserId: "DC100DAA",
+      defaultUserId: "D31AA403",
       model: "gemini-3.5-flash-lite",
     });
   }
