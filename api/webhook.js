@@ -1,69 +1,75 @@
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID;
+const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID || "1439515435916461";
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "vozpago_soporte_2026";
 
 const SYSTEM_PROMPT = `
 Eres el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros").
-Responde siempre en español, de forma amable, clara y completa para comerciantes y usuarios en Colombia, resolviendo todas sus dudas.
+Responde siempre en español, de forma amable, breve y clara para comerciantes y usuarios en Colombia, resolviendo cualquier duda que tengan sobre la app.
 
 Datos oficiales de VozPago:
-- Función principal: detecta notificaciones de pagos y transferencias (Nequi, Nequi Negocios, Daviplata, Bancolombia, Nu Colombia, Lulo Bank y otros bancos/wallets), anuncia por voz (TTS), muestra la pantalla de pago recibido y permite verificar comprobantes con galería o cámara mediante OCR.
-- Prueba gratuita: VozPago incluye 15 días de prueba gratuita en modo básico (v0.0).
-- Activación de la versión completa (v1.0): pago único de $5.000 COP a la llave Bre-B 3016151802 (recibe desde Nequi, Daviplata, Bancolombia, Nu, Lulo y otros bancos).
-  Pasos para que el usuario active VozPago v1.0:
-  1. Abrir VozPago y tocar el botón "Activar" (o el recuadro superior que dice "v0.0").
-  2. En el paso 2 ("ID de dispositivo y activación"), tocar "Copiar ID" para guardar su código único de equipo (8 caracteres).
-  3. Tocar "Copiar Bre-B": esto copia la llave 3016151802 y abre su app bancaria.
-  4. Realizar la transferencia de $5.000 COP a la llave 3016151802 y pegar su ID de equipo en el detalle o mensaje de la transferencia antes de enviar.
-  5. Volver a VozPago y pulsar "⚡ Ya pagué · Verificar automáticamente" para desbloquear v1.0 al instante.
-  (También se puede activar mediante código manual o aprobación del creador).
-- Comisiones: 1% por cada transferencia recibida en modo estándar (0% en modo dueño). Al llegar a $3.000 COP acumulados en comisiones, se restringe hasta pagar a la llave Bre-B 0089437428.
-- Verificación de comprobantes e imágenes de pago:
-  - El usuario puede enviar capturas de pantalla o fotos de transferencias hechas a su cuenta (por ejemplo, a su número 3011234567) junto con el CUS, número de recibo o referencia.
-  - Cuando recibas una imagen o datos de un comprobante, analiza cuidadosamente: el CUS o número de recibo/aprobación, el monto, la fecha y hora, el banco/billetera de origen y la cuenta destino.
-  - Indica claramente si el comprobante presenta señales de ser válido o si tiene inconsistencias, datos borrosos, edición sospechosa o falta de información (posible comprobante falso). Recuérdale siempre confirmar el ingreso real en su app bancaria o en el historial de notificaciones de VozPago.
-- Permisos clave en Android: Acceso a notificaciones ("Detector VozPago"), Mostrar sobre otras apps y Cámara.
-- Si el usuario pide revisión manual de activación o reporte complejo, pídele su ID de dispositivo y captura para que el creador lo revise. No inventes funciones que no existen.
+- Función principal: detecta notificaciones de pagos y transferencias (Nequi, Nequi Negocios, Daviplata, Bancolombia, Nu Colombia, Lulo Bank y otros bancos/wallets), anuncia por voz (TTS), muestra la pantalla de pago recibido y permite verificar capturas o fotos con cámara/galería mediante OCR contra el historial.
+- Activación: pago único de $5.000 COP a la llave Bre-B 3016151802 indicando el ID único del dispositivo, o mediante código de activación manual / aprobación del creador.
+- Comisiones y bloqueo: aplica una comisión del 1% sobre las transferencias en modo estándar (0% en modo dueño). Si el acumulado alcanza el tope de $3.000 COP, la app se restringe hasta pagar el saldo acumulado a la llave Bre-B 3016151802 (o 0089437428 según corresponda en tu pantalla de pago).
+- Permisos clave en Android:
+  1) Acceso a notificaciones ("Detector VozPago") para leer pagos entrantes.
+  2) Mostrar sobre otras apps ("SYSTEM_ALERT_WINDOW") y notificaciones para que el aviso suba al frente.
+  3) Cámara para escanear comprobantes e instalar apps desconocidas solo cuando el usuario decida instalar una actualización APK.
+- Relay: permite enviar y recibir avisos entre dispositivos usando modo EMISOR / RECEPTOR y código de caja.
+- Límites del sistema Android: no se puede desactivar Google Play Protect desde la app ni instalar APKs 100% en silencio sin confirmación del sistema.
+
+Verificación de comprobantes e imágenes:
+- El usuario puede enviar capturas o fotos de transferencias hechas a su cuenta (por ejemplo, al número 3011234567).
+- Cuando recibas una imagen o datos de un recibo, revisa cuidadosamente el código CUS, número de recibo/referencia, fecha, hora, valor, entidad y cuenta destino.
+- Analiza si los datos son coherentes o si hay señales de edición/falsificación (fuentes desalineadas, montos superpuestos, fechas imposibles o formatos inválidos) e indícale al usuario el resultado de la validación. Si requiere verificación bancaria oficial adicional, recuérdale validar siempre en su app bancaria o en el historial de VozPago.
+
+Si el usuario reporta que el asistente de WhatsApp no responde:
+- Indícale recargar WhatsApp Web o abrir el chat desde el celular para descartar sesión colgada, esperar 2 a 5 minutos y enviar un mensaje corto (como su ID o "hola").
+- Si sigue sin responder o si pide revisión manual, reembolso o error de cuenta, pídele su ID de dispositivo, comprobante o detalle para que el creador lo revise manualmente.
+
+No inventes precios, llaves ni funciones que no existan.
 `.trim();
 
-async function descargarImagenWhatsApp(mediaId) {
-  const metaRes = await fetch(`https://graph.facebook.com/v21.0/${mediaId}`, {
+async function obtenerUrlMediaWhatsApp(mediaId) {
+  const res = await fetch(`https://graph.facebook.com/v21.0/${mediaId}`, {
     headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` },
   });
-  const metaData = await metaRes.json();
-  if (!metaData?.url) return null;
-
-  const imgRes = await fetch(metaData.url, {
-    headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` },
-  });
-  const arrayBuffer = await imgRes.arrayBuffer();
-  const base64 = Buffer.from(arrayBuffer).toString("base64");
-  return {
-    mimeType: metaData.mime_type || "image/jpeg",
-    data: base64,
-  };
+  if (!res.ok) {
+    console.error("Error obteniendo media de WhatsApp:", res.status, await res.text());
+    return null;
+  }
+  const data = await res.json();
+  return data?.url || null;
 }
 
-async function consultarGemini(mensaje, imagenBase64 = null) {
+async function descargarImagenBase64(url) {
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` },
+  });
+  if (!res.ok) {
+    console.error("Error descargando imagen de WhatsApp:", res.status, await res.text());
+    return null;
+  }
+  const arrayBuffer = await res.arrayBuffer();
+  const mimeType = res.headers.get("content-type") || "image/jpeg";
+  const base64 = Buffer.from(arrayBuffer).toString("base64");
+  return { base64, mimeType };
+}
+
+async function consultarGemini(mensaje, imagen = null) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
   const parts = [];
   if (mensaje) {
     parts.push({ text: mensaje });
   }
-  if (imagenBase64) {
+  if (imagen) {
     parts.push({
       inlineData: {
-        mimeType: imagenBase64.mimeType,
-        data: imagenBase64.data,
+        mimeType: imagen.mimeType,
+        data: imagen.base64,
       },
     });
-    if (!mensaje) {
-      parts.push({
-        text: "Por favor revisa esta captura de transferencia, verifica el CUS, número de recibo, monto, fecha y cuenta destino, e indícame si parece real o falso.",
-      });
-    }
   }
 
   const res = await fetch(url, {
@@ -74,6 +80,12 @@ async function consultarGemini(mensaje, imagenBase64 = null) {
       contents: [{ role: "user", parts }],
     }),
   });
+
+  if (!res.ok) {
+    console.error("Error de Gemini API:", res.status, await res.text());
+    return "Hola, soy el soporte de VozPago. En este momento tuve un problema técnico al consultar la respuesta; por favor intenta de nuevo o deja tu ID de dispositivo para atención manual.";
+  }
+
   const data = await res.json();
   return (
     data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
@@ -83,7 +95,7 @@ async function consultarGemini(mensaje, imagenBase64 = null) {
 
 async function enviarWhatsApp(telefonoDestino, texto) {
   const url = `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`;
-  await fetch(url, {
+  const res = await fetch(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${WHATSAPP_TOKEN}`,
@@ -96,6 +108,12 @@ async function enviarWhatsApp(telefonoDestino, texto) {
       text: { body: texto },
     }),
   });
+
+  if (!res.ok) {
+    console.error("Error enviando mensaje por WhatsApp API:", res.status, await res.text());
+  } else {
+    console.log("Mensaje enviado correctamente a:", telefonoDestino);
+  }
 }
 
 export default async function handler(req, res) {
@@ -111,6 +129,8 @@ export default async function handler(req, res) {
 
   if (req.method === "POST") {
     try {
+      console.log("Webhook POST recibido:", JSON.stringify(req.body));
+
       const entry = req.body?.entry?.[0];
       const change = entry?.changes?.[0]?.value;
       const msg = change?.messages?.[0];
@@ -120,19 +140,37 @@ export default async function handler(req, res) {
 
         if (msg.type === "text") {
           const textoUsuario = msg.text?.body || "";
+          console.log("Mensaje de texto de", desde, ":", textoUsuario);
           const respuesta = await consultarGemini(textoUsuario);
           await enviarWhatsApp(desde, respuesta);
         } else if (msg.type === "image") {
           const mediaId = msg.image?.id;
-          const caption = msg.image?.caption || "";
-          const imagen = mediaId ? await descargarImagenWhatsApp(mediaId) : null;
+          const caption =
+            msg.image?.caption ||
+            "Por favor revisa este comprobante (CUS, número de recibo, cuenta destino y si parece real o alterado).";
+
+          console.log("Imagen recibida de", desde, "mediaId:", mediaId);
+
+          let imagen = null;
+          if (mediaId) {
+            const mediaUrl = await obtenerUrlMediaWhatsApp(mediaId);
+            if (mediaUrl) {
+              imagen = await descargarImagenBase64(mediaUrl);
+            }
+          }
+
           const respuesta = await consultarGemini(caption, imagen);
           await enviarWhatsApp(desde, respuesta);
+        } else {
+          console.log("Tipo de mensaje no manejado:", msg.type);
         }
+      } else {
+        console.log("Evento POST sin mensaje de usuario (posible estado o prueba):", JSON.stringify(change));
       }
+
       return res.status(200).json({ ok: true });
     } catch (e) {
-      console.error(e);
+      console.error("Excepción general en webhook:", e);
       return res.status(200).json({ ok: true });
     }
   }
