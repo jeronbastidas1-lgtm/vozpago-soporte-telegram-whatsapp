@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       await sendTelegramMessage(
         botToken,
         chatId,
-        `Hola ${firstName}, por ahora envíame tu consulta por texto (por ejemplo, cómo activar VozPago o validar un comprobante) e incluye tu ID si lo tienes (ej. DC100DAA).`
+        `Hola ${firstName}, por ahora envíame tu consulta por texto (por ejemplo, cómo activar VozPago o validar un comprobante) e incluye tu ID de dispositivo si lo tienes (ej. D31AA403).`
       );
       return res.status(200).json({ ok: true });
     }
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
           `Puedo ayudarte con:\n` +
           `• Activación y uso de *VozPago*\n` +
           `• Validación de comprobantes y alertas de pago (Nequi, Daviplata, Bancolombia, Nu, Lulo Bank)\n` +
-          `• Registro o consulta de tu ID de soporte (ej. *DC100DAA*)\n\n` +
+          `• Registro o consulta de tu ID de dispositivo/soporte (ej. *D31AA403*)\n\n` +
           `Escríbeme tu duda o envía tu ID.`
       );
       return res.status(200).json({ ok: true });
@@ -73,9 +73,9 @@ async function askGeminiSupport(apiKey, userMessage, firstName) {
   const systemInstruction =
     `Eres el asistente oficial de soporte de VozPago, creado por WNO "Wanketeros", enfocado en comercios en Colombia. ` +
     `Responde siempre en español claro, amable, directo y práctico. ` +
-    `El identificador de referencia registrado para soporte es DC100DAA. ` +
+    `El identificador de dispositivo de referencia registrado para soporte es D31AA403. ` +
     `Ayuda a los comerciantes con dudas sobre la aplicación VozPago, detección de notificaciones de pago, anuncios por voz (TTS), verificación de comprobantes, modo EMISOR/RECEPTOR, periodo de prueba inicial o activación, y registro de ID. ` +
-    `Si el usuario menciona un código o ID (como DC100DAA), confírmalo de forma útil y pídele el detalle de su consulta si no lo indicó. ` +
+    `Si el usuario menciona un código o ID (como D31AA403), confírmalo de forma útil y pídele el detalle de su consulta si no lo indicó. ` +
     `No inventes funciones técnicas que no existan y mantén las respuestas breves y fáciles de leer en Telegram.`;
 
   const prompt = `Usuario (${firstName}): ${userMessage}`;
@@ -120,7 +120,7 @@ async function askGeminiSupport(apiKey, userMessage, firstName) {
 
   return (
     candidateText ||
-    "Recibí tu mensaje en Soporte VozPago (ID DC100DAA). Por favor cuéntame qué necesitas resolver y te ayudo paso a paso."
+    "Recibí tu mensaje en Soporte VozPago (ID D31AA403). Por favor cuéntame qué necesitas resolver y te ayudo paso a paso."
   );
 }
 
@@ -140,7 +140,6 @@ async function sendTelegramMessage(botToken, chatId, text) {
   });
 
   if (!response.ok) {
-    // Reintento sin Markdown por si Gemini devuelve caracteres especiales
     await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
       headers: {
