@@ -1,4 +1,4 @@
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY; AIzaSyBxhKouIBJQCIAA_miaBx0W5_9Ns_BCDAc
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN ||
   "9132331133:AAGXtOdqS2hpm-gubSH72kuAZQOlFSQU_po";
