@@ -3,10 +3,11 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       service: "VozPago Soporte Telegram",
+      scriptVersion: "v2-oficial",
       bot: "@vozpago_soporte_bot",
       defaultDeviceId: "D31AA403",
       model: "gemini-3.5-flash-lite",
-      const GEMINI_API_KEY = process.env.GEMINI_API_KEY: AIzaSyBxhKouIBJQCIAA_miaBx0W5_9Ns_BCDAc
+      AIzaSyBxhKouIBJQCIAA_miaBx0W5_9Ns_BCDAc
     });
   }
 
@@ -14,7 +15,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: "Method Not Allowed" });
   }
 
-  const botToken = process.env.TELEGRAM_BOT_TOKEN || "9132331133:AAGXtOdqS2hpm-gubSH72kuAZQOlFSQU_po";
+  const botToken =
+    process.env.TELEGRAM_BOT_TOKEN ||
+    "9132331133:AAGXtOdqS2hpm-gubSH72kuAZQOlFSQU_po";
   const geminiApiKey = process.env.GEMINI_API_KEY;
 
   if (!botToken) {
@@ -27,7 +30,13 @@ export default async function handler(req, res) {
 
   try {
     const update = req.body || {};
-    const message = update.message || update.edited_message;
+
+    // Ignorar mensajes editados para no generar respuestas duplicadas
+    if (update.edited_message && !update.message) {
+      return res.status(200).json({ ok: true, ignoredEditedMessage: true });
+    }
+
+    const message = update.message;
 
     if (!message || !message.chat || !message.chat.id) {
       return res.status(200).json({ ok: true, ignored: true });
@@ -41,7 +50,7 @@ export default async function handler(req, res) {
       await sendTelegramMessage(
         botToken,
         chatId,
-        `Hola ${firstName}, por ahora envíame tu consulta por texto (por ejemplo, activación por Bre-B, permisos en Android, relay EMISOR/RECEPTOR o verificación OCR) e incluye el ID de tu dispositivo si lo tienes (ej. D31AA403).`
+        `Hola ${firstName}, envíame tu consulta por texto (activación por Bre-B, descarga APK, comisiones/tope, permisos Android, relay EMISOR/RECEPTOR o verificación OCR) e incluye tu ID de dispositivo (ej. D31AA403).`
       );
       return res.status(200).json({ ok: true });
     }
@@ -51,12 +60,11 @@ export default async function handler(req, res) {
         botToken,
         chatId,
         `¡Hola ${firstName}! Soy el asistente de soporte oficial de *VozPago* (creado por WNO "Wanketeros") para comercios en Colombia.\n\n` +
-          `Puedo orientarte sobre:\n` +
-          `• Anuncios por voz (TTS), alertas en pantalla y verificación OCR de comprobantes\n` +
-          `• Activación con pago único de *$5.000 COP* a la llave Bre-B *3016151802* (con el ID del dispositivo, ej. *D31AA403*) o código manual\n` +
-          `• Comisión del *1%* en modo estándar (*0%* en modo dueño) y tope de *$3.000 COP*\n` +
-          `• Permisos en Android, relay *EMISOR / RECEPTOR* con código de caja y límites del sistema\n\n` +
-          `Escríbeme tu consulta.`
+          `• *Descarga:* APK oficial en Android (no por Google Play Store).\n` +
+          `• *Activación:* pago único de *$5.000 COP* a la llave Bre-B *3016151802* indicando el ID único del dispositivo (ej. *D31AA403*) o código manual / aprobación del creador.\n` +
+          `• *Comisiones:* *1%* en modo estándar (*0%* en modo dueño); tope acumulado de *$3.000 COP* hasta pagar a la llave Bre-B *3016151802*.\n` +
+          `• *Relay:* modo *EMISOR / RECEPTOR* con código de caja.\n\n` +
+          `Escríbeme tu duda.`
       );
       return res.status(200).json({ ok: true });
     }
@@ -74,10 +82,12 @@ export default async function handler(req, res) {
 async function askGeminiSupport(apiKey, userMessage, firstName) {
   const systemInstruction =
     `Eres el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros").\n` +
-    `Responde siempre en español, de forma amable, breve y clara, pensando en comerciantes y usuarios en Colombia.\n\n` +
+    `Responde siempre en español, de forma amable, breve y clara, pensando en comerciantes y usuarios en Colombia.\n` +
+    `IMPORTANTE: Obedece estrictamente estas reglas oficiales y NO digas "planes accesibles", "Google Play Store" ni "iOS".\n\n` +
     `Reglas y datos oficiales de VozPago:\n` +
     `- Función principal: detecta notificaciones de pagos/transferencias (Nequi, Nequi Negocios, Daviplata, Bancolombia, Nu Colombia, Lulo Bank y otros bancos/wallets), anuncia por voz (TTS), muestra la pantalla de pago recibido y permite verificar capturas o fotos con cámara mediante OCR contra el historial.\n` +
-    `- Activación: pago único de $5.000 COP a la llave Bre-B 3016151802, indicando el ID único del dispositivo (por ejemplo, si el usuario menciona o tiene un ID como D31AA403, recuérdale incluir su ID único de dispositivo), o mediante código de activación manual / aprobación del creador.\n` +
+    `- Descarga y plataforma: aplicación Android distribuida mediante APK (VozPago-v1.0.apk), NO se descarga desde Google Play Store.\n` +
+    `- Activación: pago único de $5.000 COP a la llave Bre-B 3016151802, indicando el ID único del dispositivo (ejemplo de ID: D31AA403), o mediante código de activación manual / aprobación del creador.\n` +
     `- Comisiones y bloqueo: aplica una comisión del 1% sobre transferencias en modo estándar (0% en modo dueño). Si el acumulado alcanza el tope de $3.000 COP, se restringe hasta pagar a la llave Bre-B 3016151802.\n` +
     `- Permisos necesarios en Android:\n` +
     `  1) Acceso a notificaciones ("Detector VozPago") para leer pagos entrantes.\n` +
@@ -109,8 +119,8 @@ async function askGeminiSupport(apiKey, userMessage, firstName) {
           },
         ],
         generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 650,
+          temperature: 0.2,
+          maxOutputTokens: 550,
         },
       }),
     }
@@ -129,7 +139,7 @@ async function askGeminiSupport(apiKey, userMessage, firstName) {
 
   return (
     candidateText ||
-    "Hola, soy el soporte oficial de VozPago. Por favor indícame tu consulta y, si aplica, el ID de tu dispositivo para ayudarte."
+    "Hola, soy el soporte oficial de VozPago. Por favor indícame tu consulta y el ID de tu dispositivo (ej. D31AA403) para ayudarte."
   );
 }
 
