@@ -4,7 +4,7 @@ export default async function handler(req, res) {
       ok: true,
       service: "VozPago Soporte Telegram",
       bot: "@vozpago_soporte_bot",
-      defaultUserId: "D31AA403",
+      defaultDeviceId: "D31AA403",
       model: "gemini-3.5-flash-lite",
     });
   }
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       await sendTelegramMessage(
         botToken,
         chatId,
-        `Hola ${firstName}, por ahora envíame tu consulta por texto (por ejemplo, cómo activar VozPago o validar un comprobante) e incluye tu ID de dispositivo si lo tienes (ej. D31AA403).`
+        `Hola ${firstName}, por ahora envíame tu consulta por texto (por ejemplo, activación por Bre-B, permisos en Android, relay EMISOR/RECEPTOR o verificación OCR) e incluye el ID de tu dispositivo si lo tienes (ej. D31AA403).`
       );
       return res.status(200).json({ ok: true });
     }
@@ -49,12 +49,13 @@ export default async function handler(req, res) {
       await sendTelegramMessage(
         botToken,
         chatId,
-        `¡Hola ${firstName}! Soy el soporte de *VozPago* (creado por WNO "Wanketeros").\n\n` +
-          `Puedo ayudarte con:\n` +
-          `• Activación y uso de *VozPago*\n` +
-          `• Validación de comprobantes y alertas de pago (Nequi, Daviplata, Bancolombia, Nu, Lulo Bank)\n` +
-          `• Registro o consulta de tu ID de dispositivo/soporte (ej. *D31AA403*)\n\n` +
-          `Escríbeme tu duda o envía tu ID.`
+        `¡Hola ${firstName}! Soy el asistente de soporte oficial de *VozPago* (creado por WNO "Wanketeros") para comercios en Colombia.\n\n` +
+          `Puedo orientarte sobre:\n` +
+          `• Anuncios por voz (TTS), alertas en pantalla y verificación OCR de comprobantes\n` +
+          `• Activación con pago único de *$5.000 COP* a la llave Bre-B *3016151802* (con el ID del dispositivo, ej. *D31AA403*) o código manual\n` +
+          `• Comisión del *1%* en modo estándar (*0%* en modo dueño) y tope de *$3.000 COP*\n` +
+          `• Permisos en Android, relay *EMISOR / RECEPTOR* con código de caja y límites del sistema\n\n` +
+          `Escríbeme tu consulta.`
       );
       return res.status(200).json({ ok: true });
     }
@@ -71,12 +72,19 @@ export default async function handler(req, res) {
 
 async function askGeminiSupport(apiKey, userMessage, firstName) {
   const systemInstruction =
-    `Eres el asistente oficial de soporte de VozPago, creado por WNO "Wanketeros", enfocado en comercios en Colombia. ` +
-    `Responde siempre en español claro, amable, directo y práctico. ` +
-    `El identificador de dispositivo de referencia registrado para soporte es D31AA403. ` +
-    `Ayuda a los comerciantes con dudas sobre la aplicación VozPago, detección de notificaciones de pago, anuncios por voz (TTS), verificación de comprobantes, modo EMISOR/RECEPTOR, periodo de prueba inicial o activación, y registro de ID. ` +
-    `Si el usuario menciona un código o ID (como D31AA403), confírmalo de forma útil y pídele el detalle de su consulta si no lo indicó. ` +
-    `No inventes funciones técnicas que no existan y mantén las respuestas breves y fáciles de leer en Telegram.`;
+    `Eres el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros").\n` +
+    `Responde siempre en español, de forma amable, breve y clara, pensando en comerciantes y usuarios en Colombia.\n\n` +
+    `Reglas y datos oficiales de VozPago:\n` +
+    `- Función principal: detecta notificaciones de pagos/transferencias (Nequi, Nequi Negocios, Daviplata, Bancolombia, Nu Colombia, Lulo Bank y otros bancos/wallets), anuncia por voz (TTS), muestra la pantalla de pago recibido y permite verificar capturas o fotos con cámara mediante OCR contra el historial.\n` +
+    `- Activación: pago único de $5.000 COP a la llave Bre-B 3016151802, indicando el ID único del dispositivo (por ejemplo, si el usuario menciona o tiene un ID como D31AA403, recuérdale incluir su ID único de dispositivo), o mediante código de activación manual / aprobación del creador.\n` +
+    `- Comisiones y bloqueo: aplica una comisión del 1% sobre transferencias en modo estándar (0% en modo dueño). Si el acumulado alcanza el tope de $3.000 COP, se restringe hasta pagar a la llave Bre-B 3016151802.\n` +
+    `- Permisos necesarios en Android:\n` +
+    `  1) Acceso a notificaciones ("Detector VozPago") para leer pagos entrantes.\n` +
+    `  2) Mostrar sobre otras apps ("SYSTEM_ALERT_WINDOW") y notificaciones para que el aviso suba al frente.\n` +
+    `  3) Cámara para escanear comprobantes y permiso de instalar apps desconocidas solo cuando el usuario decida instalar una actualización APK.\n` +
+    `- Relay: permite enviar/recibir avisos entre dispositivos usando modo EMISOR / RECEPTOR y código de caja.\n` +
+    `- Límites del sistema Android: no se puede desactivar Google Play Protect desde la app ni instalar APKs 100% en silencio sin confirmación del sistema.\n\n` +
+    `Si el usuario pide un reembolso, reporta un error de cuenta o un caso que requiera revisión manual del creador, indícale que deje su ID de dispositivo, comprobante o detalle y espere atención humana. No inventes precios, llaves ni funciones que no existan.`;
 
   const prompt = `Usuario (${firstName}): ${userMessage}`;
 
@@ -100,8 +108,8 @@ async function askGeminiSupport(apiKey, userMessage, firstName) {
           },
         ],
         generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 600,
+          temperature: 0.35,
+          maxOutputTokens: 650,
         },
       }),
     }
@@ -120,7 +128,7 @@ async function askGeminiSupport(apiKey, userMessage, firstName) {
 
   return (
     candidateText ||
-    "Recibí tu mensaje en Soporte VozPago (ID D31AA403). Por favor cuéntame qué necesitas resolver y te ayudo paso a paso."
+    "Hola, soy el soporte oficial de VozPago. Por favor indícame tu consulta y, si aplica, el ID de tu dispositivo para ayudarte."
   );
 }
 
