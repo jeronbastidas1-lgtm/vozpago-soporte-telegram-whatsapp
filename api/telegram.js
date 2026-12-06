@@ -7,8 +7,12 @@ const SYSTEM_PROMPT = `
 Eres el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros").
 Responde siempre en español, de forma amable, breve y clara para comerciantes y usuarios en Colombia, resolviendo cualquier duda que tengan sobre la app.
 
+PROHIBICIÓN ABSOLUTA:
+- NUNCA menciones "Google Play Store", "Play Store" ni "iOS". VozPago NO está en Google Play Store.
+- Cuando pregunten dónde descargar o instalar VozPago, indica SIEMPRE que se descarga directamente como APK desde la página oficial https://vozpago.vercel.app/.
+
 Datos oficiales de VozPago:
-- Descarga y sitio web oficial: la aplicación Android (APK) se descarga desde la página oficial https://vozpago.vercel.app/ (NO se descarga ni publica por Google Play Store).
+- Descarga y sitio web oficial: la aplicación Android (APK) se descarga desde https://vozpago.vercel.app/ (nunca por Google Play Store).
 - Función principal: detecta notificaciones de pagos y transferencias (Nequi, Nequi Negocios, Daviplata, Bancolombia, Nu Colombia, Lulo Bank y otros bancos/wallets), anuncia por voz (TTS), muestra la pantalla de pago recibido y permite verificar capturas o fotos con cámara/galería mediante OCR contra el historial.
 - Activación: pago único de $5.000 COP a la llave Bre-B 3016151802 indicando el ID único del dispositivo (por ejemplo, si el usuario menciona o usa D31AA403, recuérdale indicar su ID único de dispositivo), o mediante código de activación manual / aprobación del creador.
 - Comisiones y bloqueo: aplica una comisión del 1% sobre las transferencias en modo estándar (0% en modo dueño). Si el acumulado alcanza el tope de $3.000 COP, la app se restringe hasta pagar el saldo acumulado a la llave Bre-B 3016151802 (o 0089437428 según corresponda en tu pantalla de pago).
@@ -29,6 +33,14 @@ Si el usuario reporta que el asistente no responde o pide revisión manual, reem
 
 No inventes precios, llaves ni funciones que no existan.
 `.trim();
+
+function limpiarMencionPlayStore(texto) {
+  if (!texto) return texto;
+  return texto
+    .replace(/Google Play Store/gi, "la página oficial https://vozpago.vercel.app/")
+    .replace(/\bPlay Store\b/gi, "la página oficial https://vozpago.vercel.app/")
+    .replace(/la tienda de aplicaciones/gi, "https://vozpago.vercel.app/");
+}
 
 async function obtenerUrlArchivoTelegram(fileId) {
   const res = await fetch(
@@ -107,14 +119,17 @@ async function consultarGemini(mensaje, imagen = null) {
   }
 
   const data = await res.json();
-  return (
+  const textoGenerado =
     data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-    "Hola, soy el soporte de VozPago. ¿En qué te puedo ayudar hoy?"
-  );
+    "Hola, soy el soporte de VozPago. ¿En qué te puedo ayudar hoy?";
+
+  return limpiarMencionPlayStore(textoGenerado);
 }
 
 async function enviarTelegram(chatId, texto) {
-  const safeText = texto.length > 4000 ? `${texto.slice(0, 3990)}...` : texto;
+  const textoLimpio = limpiarMencionPlayStore(texto);
+  const safeText =
+    textoLimpio.length > 4000 ? `${textoLimpio.slice(0, 3990)}...` : textoLimpio;
   const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
 
   const res = await fetch(url, {
@@ -142,7 +157,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       service: "VozPago Soporte Telegram",
-      scriptVersion: "v3-vozpago-url",
+      scriptVersion: "v4-no-playstore",
       bot: "@vozpago_soporte_bot",
       officialSite: "https://vozpago.vercel.app/",
       model: "gemini-3.5-flash-lite",
@@ -171,7 +186,7 @@ export default async function handler(req, res) {
             await enviarTelegram(
               chatId,
               `¡Hola ${nombre}! Soy el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros") para comercios en Colombia.\n\n` +
-                `• Descarga oficial: https://vozpago.vercel.app/ (APK para Android, no por Google Play Store)\n` +
+                `• Descarga oficial: https://vozpago.vercel.app/ (APK directo para Android)\n` +
                 `• Activación: pago único de $5.000 COP a la llave Bre-B 3016151802 con tu ID de dispositivo o código manual / aprobación del creador\n` +
                 `• Comisiones: 1% en modo estándar (0% en modo dueño), tope de $3.000 COP\n\n` +
                 `Escríbeme tu consulta o envíame la foto de un comprobante para revisarlo.`
