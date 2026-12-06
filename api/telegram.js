@@ -7,7 +7,7 @@ export default async function handler(req, res) {
       bot: "@vozpago_soporte_bot",
       defaultDeviceId: "D31AA403",
       model: "gemini-3.5-flash-lite",
-      AIzaSyBxhKouIBJQCIAA_miaBx0W5_9Ns_BCDAc
+      const GEMINI_API_KEY = process.env.GEMINI_API_KEY; AIzaSyBxhKouIBJQCIAA_miaBx0W5_9Ns_BCDAc
     });
   }
 
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
         botToken,
         chatId,
         `¡Hola ${firstName}! Soy el asistente de soporte oficial de *VozPago* (creado por WNO "Wanketeros") para comercios en Colombia.\n\n` +
-          `• *Descarga:* APK oficial en Android (no por Google Play Store).\n` +
+          `• *Descarga:* APK oficial en Android desde la pagina web https://vozpago.vercel.app/ (no por Google Play Store).\n` +
           `• *Activación:* pago único de *$5.000 COP* a la llave Bre-B *3016151802* indicando el ID único del dispositivo (ej. *D31AA403*) o código manual / aprobación del creador.\n` +
           `• *Comisiones:* *1%* en modo estándar (*0%* en modo dueño); tope acumulado de *$3.000 COP* hasta pagar a la llave Bre-B *3016151802*.\n` +
           `• *Relay:* modo *EMISOR / RECEPTOR* con código de caja.\n\n` +
