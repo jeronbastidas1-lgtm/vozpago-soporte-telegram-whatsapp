@@ -141,6 +141,16 @@
       border-color: var(--border);
     }
 
+    .btn-support {
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--accent);
+      border-color: rgba(34, 211, 238, 0.42);
+    }
+
+    .btn-support:hover {
+      background: rgba(34, 211, 238, 0.22);
+    }
+
     /* Hero */
     .hero {
       padding: 64px 0 48px;
@@ -240,6 +250,12 @@
       font-size: 0.92rem;
       color: var(--muted);
       margin-bottom: 18px;
+    }
+
+    .hero-card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
     /* Sections */
@@ -426,6 +442,10 @@
       .nav-links {
         display: none;
       }
+
+      .nav-actions .btn-secondary {
+        display: none;
+      }
     }
   </style>
 </head>
@@ -448,6 +468,14 @@
       </nav>
 
       <div class="nav-actions">
+        <a
+          href="https://t.me/vozpago_soporte_bot"
+          class="btn btn-support"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Soporte Telegram
+        </a>
         <a
           href="https://github.com/jeronbastidas1-lgtm/VozPago/releases/download/v1.0/VozPago-v1.0.apk"
           class="btn btn-primary"
@@ -477,6 +505,14 @@
             >
               Descargar VozPago-v1.0.apk
             </a>
+            <a
+              href="https://t.me/vozpago_soporte_bot"
+              class="btn btn-support"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Soporte Telegram (@vozpago_soporte_bot)
+            </a>
             <a href="#video" class="btn btn-secondary">Ver video comercial</a>
             <a href="#descargar" class="btn btn-secondary">Ver código QR</a>
           </div>
@@ -491,8 +527,8 @@
               <span>Confirmación visible al instante</span>
             </div>
             <div class="stat-card">
-              <strong>Soporte WhatsApp</strong>
-              <span>Asistente oficial disponible</span>
+              <strong>Soporte Telegram</strong>
+              <span>Asistente oficial @vozpago_soporte_bot</span>
             </div>
           </div>
         </div>
@@ -503,14 +539,25 @@
           <p>
             Pensado para cafeterías, tiendas, puestos de venta y comercios que reciben pagos digitales durante el día.
           </p>
-          <a
-            href="https://github.com/jeronbastidas1-lgtm/VozPago/releases/download/v1.0/VozPago-v1.0.apk"
-            class="btn btn-primary"
-            style="width: 100%;"
-            download
-          >
-            Instalar APK (v1.0)
-          </a>
+          <div class="hero-card-actions">
+            <a
+              href="https://github.com/jeronbastidas1-lgtm/VozPago/releases/download/v1.0/VozPago-v1.0.apk"
+              class="btn btn-primary"
+              style="width: 100%;"
+              download
+            >
+              Instalar APK (v1.0)
+            </a>
+            <a
+              href="https://t.me/vozpago_soporte_bot"
+              class="btn btn-support"
+              style="width: 100%;"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Abrir Soporte en Telegram
+            </a>
+          </div>
         </aside>
       </div>
     </section>
@@ -543,7 +590,7 @@
           <article class="card">
             <h3>3. Soporte y comprobantes</h3>
             <p>
-              Cuenta con apoyo para revisión de comprobantes y asistencia rápida a través del soporte oficial de VozPago.
+              Cuenta con apoyo para revisión de comprobantes y asistencia rápida a través del soporte oficial de VozPago en Telegram.
             </p>
           </article>
         </div>
@@ -613,6 +660,14 @@
               <button type="button" class="btn btn-secondary" id="copyLinkBtn">
                 Copiar enlace
               </button>
+              <a
+                href="https://t.me/vozpago_soporte_bot"
+                class="btn btn-support"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Soporte Telegram
+              </a>
             </div>
             <p id="copyFeedback" style="margin-top: 10px; font-size: 0.85rem; color: var(--accent-2);"></p>
           </div>
@@ -688,6 +743,13 @@
         <strong>VozPago</strong> · Creado por Wyler Noriega Ospino ("Wanketeros") · Colombia
       </div>
       <div class="footer-links">
+        <a
+          href="https://t.me/vozpago_soporte_bot"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Soporte Telegram
+        </a>
         <a
           href="https://github.com/jeronbastidas1-lgtm/VozPago/releases/download/v1.0/VozPago-v1.0.apk"
           download
