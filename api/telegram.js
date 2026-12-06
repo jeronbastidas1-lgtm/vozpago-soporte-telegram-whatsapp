@@ -60,7 +60,7 @@ export default async function handler(req, res) {
         botToken,
         chatId,
         `¡Hola ${firstName}! Soy el asistente de soporte oficial de *VozPago* (creado por WNO "Wanketeros") para comercios en Colombia.\n\n` +
-          `• *Descarga:* APK oficial en Android desde la pagina web https://vozpago.vercel.app/ (no por Google Play Store).\n` +
+          `• *Descarga:* APK oficial en Android desde la pagina web https://vozpago.vercel.app/.\n` +
           `• *Activación:* pago único de *$5.000 COP* a la llave Bre-B *3016151802* indicando el ID único del dispositivo (ej. *D31AA403*) o código manual / aprobación del creador.\n` +
           `• *Comisiones:* *1%* en modo estándar (*0%* en modo dueño); tope acumulado de *$3.000 COP* hasta pagar a la llave Bre-B *3016151802*.\n` +
           `• *Relay:* modo *EMISOR / RECEPTOR* con código de caja.\n\n` +
