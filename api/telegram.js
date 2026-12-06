@@ -6,6 +6,7 @@ export default async function handler(req, res) {
       bot: "@vozpago_soporte_bot",
       defaultDeviceId: "D31AA403",
       model: "gemini-3.5-flash-lite",
+      const GEMINI_API_KEY = process.env.GEMINI_API_KEY: AIzaSyBxhKouIBJQCIAA_miaBx0W5_9Ns_BCDAc
     });
   }
 
