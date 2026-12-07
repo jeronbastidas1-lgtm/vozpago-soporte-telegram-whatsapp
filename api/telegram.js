@@ -6,6 +6,10 @@ const SYSTEM_PROMPT = `
 Eres el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros").
 Responde siempre en español, de forma amable, breve y clara para comerciantes y usuarios en Colombia, resolviendo cualquier duda que tengan sobre la app.
 
+FORMATO DE TEXTO:
+- Escribe SIEMPRE en texto plano limpio para Telegram.
+- NUNCA uses asteriscos (** o *) para negritas, cursivas ni listas, ni uses markdown con almohadillas (#) o corchetes de enlace. Usa guiones (-) o viñetas simples (•) y texto normal.
+
 PROHIBICIÓN ABSOLUTA:
 - NUNCA menciones "Google Play Store", "Play Store" ni "iOS". VozPago NO está en Google Play Store.
 - Cuando pregunten dónde descargar o instalar VozPago, indica SIEMPRE que se descarga directamente como APK desde la página oficial https://vozpago.vercel.app/.
@@ -33,12 +37,15 @@ Si el usuario reporta que el asistente no responde o pide revisión manual, reem
 No inventes precios, llaves ni funciones que no existan.
 `.trim();
 
-function limpiarMencionPlayStore(texto) {
+function limpiarTextoTelegram(texto) {
   if (!texto) return texto;
   return texto
     .replace(/Google Play Store/gi, "https://vozpago.vercel.app/")
     .replace(/\bPlay Store\b/gi, "https://vozpago.vercel.app/")
-    .replace(/la tienda de aplicaciones/gi, "https://vozpago.vercel.app/");
+    .replace(/la tienda de aplicaciones/gi, "https://vozpago.vercel.app/")
+    .replace(/\*\*/g, "")
+    .replace(/(^|\n)\s*\*+\s+/g, "$1• ")
+    .replace(/\*+/g, "");
 }
 
 async function obtenerUrlArchivoTelegram(botToken, fileId) {
@@ -129,11 +136,11 @@ async function consultarOpenRouter(apiKey, mensaje, imagenDataUrl = null) {
     data?.choices?.[0]?.message?.content?.trim() ||
     "Hola, soy el soporte de VozPago. ¿En qué te puedo ayudar hoy?";
 
-  return limpiarMencionPlayStore(textoGenerado);
+  return limpiarTextoTelegram(textoGenerado);
 }
 
 async function enviarTelegram(botToken, chatId, texto) {
-  const textoLimpio = limpiarMencionPlayStore(texto);
+  const textoLimpio = limpiarTextoTelegram(texto);
   const safeText =
     textoLimpio.length > 4000 ? `${textoLimpio.slice(0, 3990)}...` : textoLimpio;
 
