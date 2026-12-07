@@ -48,7 +48,11 @@ async function obtenerUrlArchivoTelegram(botToken, fileId) {
     )}`
   );
   if (!res.ok) {
-    console.error("Error obteniendo getFile de Telegram:", res.status, await res.text());
+    console.error(
+      "Error obteniendo getFile de Telegram:",
+      res.status,
+      await res.text()
+    );
     return null;
   }
   const data = await res.json();
@@ -60,7 +64,11 @@ async function obtenerUrlArchivoTelegram(botToken, fileId) {
 async function descargarImagenDataUrl(url) {
   const res = await fetch(url);
   if (!res.ok) {
-    console.error("Error descargando imagen de Telegram:", res.status, await res.text());
+    console.error(
+      "Error descargando imagen de Telegram:",
+      res.status,
+      await res.text()
+    );
     return null;
   }
   const arrayBuffer = await res.arrayBuffer();
@@ -111,7 +119,8 @@ async function consultarOpenRouter(apiKey, mensaje, imagenDataUrl = null) {
   });
 
   if (!res.ok) {
-    console.error("Error de OpenRouter API:", res.status, await res.text());
+    const detalleError = await res.text();
+    console.error("Error de OpenRouter API:", res.status, detalleError);
     return "Hola, soy el soporte de VozPago. En este momento tuve un problema técnico al consultar la respuesta; por favor intenta de nuevo o deja tu ID de dispositivo para atención manual.";
   }
 
