@@ -1,7 +1,6 @@
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN ||
-  "9132331133:AAGXtOdqS2hpm-gubSH72kuAZQOlFSQU_po";
+  "9244521824:AAGwe2SWXDIxD3CFo_URJYL0rWKLBBQQ_L8";
 
 const SYSTEM_PROMPT = `
 Eres el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros").
@@ -37,14 +36,14 @@ No inventes precios, llaves ni funciones que no existan.
 function limpiarMencionPlayStore(texto) {
   if (!texto) return texto;
   return texto
-    .replace(/Google Play Store/gi, "la página oficial https://vozpago.vercel.app/")
-    .replace(/\bPlay Store\b/gi, "la página oficial https://vozpago.vercel.app/")
+    .replace(/Google Play Store/gi, "https://vozpago.vercel.app/")
+    .replace(/\bPlay Store\b/gi, "https://vozpago.vercel.app/")
     .replace(/la tienda de aplicaciones/gi, "https://vozpago.vercel.app/");
 }
 
-async function obtenerUrlArchivoTelegram(fileId) {
+async function obtenerUrlArchivoTelegram(botToken, fileId) {
   const res = await fetch(
-    `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getFile?file_id=${encodeURIComponent(
+    `https://api.telegram.org/bot${botToken}/getFile?file_id=${encodeURIComponent(
       fileId
     )}`
   );
@@ -59,10 +58,10 @@ async function obtenerUrlArchivoTelegram(fileId) {
   const data = await res.json();
   const filePath = data?.result?.file_path;
   if (!filePath) return null;
-  return `https://api.telegram.org/file/bot${TELEGRAM_BOT_TOKEN}/${filePath}`;
+  return `https://api.telegram.org/file/bot${botToken}/${filePath}`;
 }
 
-async function descargarImagenBase64(url) {
+async function descargarImagenDataUrl(url) {
   const res = await fetch(url);
   if (!res.ok) {
     console.error(
@@ -75,71 +74,80 @@ async function descargarImagenBase64(url) {
   const arrayBuffer = await res.arrayBuffer();
   const mimeType = res.headers.get("content-type") || "image/jpeg";
   const base64 = Buffer.from(arrayBuffer).toString("base64");
-  return { base64, mimeType };
+  return `data:${mimeType};base64,${base64}`;
 }
 
-async function consultarGemini(mensaje, imagen = null) {
-  if (!GEMINI_API_KEY) {
-    return "Hola, soy el soporte de VozPago. Falta configurar GEMINI_API_KEY en el servidor; por favor deja tu ID de dispositivo para atención manual.";
+async function consultarOpenRouter(apiKey, mensaje, imagenDataUrl = null) {
+  if (!apiKey) {
+    return "Hola, soy el soporte de VozPago. Falta configurar OPENROUTER_API_KEY en Vercel; por favor deja tu ID de dispositivo para atención manual.";
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
-    GEMINI_API_KEY
-  )}`;
-
-  const parts = [];
+  const userContent = [];
   if (mensaje) {
-    parts.push({ text: mensaje });
+    userContent.push({ type: "text", text: mensaje });
   }
-  if (imagen) {
-    parts.push({
-      inlineData: {
-        mimeType: imagen.mimeType,
-        data: imagen.base64,
-      },
+  if (imagenDataUrl) {
+    userContent.push({
+      type: "image_url",
+      image_url: { url: imagenDataUrl },
     });
   }
 
-  const res = await fetch(url, {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://vozpago.vercel.app/",
+      "X-Title": "VozPago Soporte Telegram",
+    },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: "user", parts }],
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 650,
-      },
+      model: "openrouter/free",
+      temperature: 0.2,
+      max_tokens: 650,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "user",
+          content:
+            userContent.length === 1 && userContent[0].type === "text"
+              ? userContent[0].text
+              : userContent,
+        },
+      ],
     }),
   });
 
   if (!res.ok) {
-    console.error("Error de Gemini API:", res.status, await res.text());
+    const detalleError = await res.text();
+    console.error("Error de OpenRouter API:", res.status, detalleError);
     return "Hola, soy el soporte de VozPago. En este momento tuve un problema técnico al consultar la respuesta; por favor intenta de nuevo o deja tu ID de dispositivo para atención manual.";
   }
 
   const data = await res.json();
   const textoGenerado =
-    data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+    data?.choices?.[0]?.message?.content?.trim() ||
     "Hola, soy el soporte de VozPago. ¿En qué te puedo ayudar hoy?";
 
   return limpiarMencionPlayStore(textoGenerado);
 }
 
-async function enviarTelegram(chatId, texto) {
+async function enviarTelegram(botToken, chatId, texto) {
   const textoLimpio = limpiarMencionPlayStore(texto);
   const safeText =
     textoLimpio.length > 4000 ? `${textoLimpio.slice(0, 3990)}...` : textoLimpio;
-  const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text: safeText,
-    }),
-  });
+  const res = await fetch(
+    `https://api.telegram.org/bot${botToken}/sendMessage`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: safeText,
+      }),
+    }
+  );
 
   if (!res.ok) {
     console.error(
@@ -147,27 +155,28 @@ async function enviarTelegram(chatId, texto) {
       res.status,
       await res.text()
     );
-  } else {
-    console.log("Mensaje enviado correctamente a chatId:", chatId);
   }
 }
 
 export default async function handler(req, res) {
+  const botToken = (
+    process.env.TELEGRAM_BOT_TOKEN || TELEGRAM_BOT_TOKEN
+  ).trim();
+  const openRouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
+
   if (req.method === "GET") {
     return res.status(200).json({
       ok: true,
       service: "VozPago Soporte Telegram",
-      scriptVersion: "v4-no-playstore",
+      scriptVersion: "v5-openrouter-free",
       bot: "@vozpago_soporte_bot",
       officialSite: "https://vozpago.vercel.app/",
-      model: "gemini-3.5-flash-lite",
+      model: "openrouter/free",
     });
   }
 
   if (req.method === "POST") {
     try {
-      console.log("Webhook POST recibido:", JSON.stringify(req.body));
-
       const update = req.body || {};
       if (update.edited_message && !update.message) {
         return res.status(200).json({ ok: true, ignoredEditedMessage: true });
@@ -180,10 +189,10 @@ export default async function handler(req, res) {
 
         if (typeof msg.text === "string" && msg.text.trim()) {
           const textoUsuario = msg.text.trim();
-          console.log("Mensaje de texto de", chatId, ":", textoUsuario);
 
           if (textoUsuario === "/start") {
             await enviarTelegram(
+              botToken,
               chatId,
               `¡Hola ${nombre}! Soy el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros") para comercios en Colombia.\n\n` +
                 `• Descarga oficial: https://vozpago.vercel.app/ (APK directo para Android)\n` +
@@ -194,37 +203,33 @@ export default async function handler(req, res) {
             return res.status(200).json({ ok: true });
           }
 
-          const respuesta = await consultarGemini(
+          const respuesta = await consultarOpenRouter(
+            openRouterKey,
             `Usuario (${nombre}): ${textoUsuario}`
           );
-          await enviarTelegram(chatId, respuesta);
+          await enviarTelegram(botToken, chatId, respuesta);
         } else if (Array.isArray(msg.photo) && msg.photo.length > 0) {
           const fotoMayorResolucion = msg.photo[msg.photo.length - 1];
-          const fileId = fotoMayorResolucion.file_id;
           const caption =
             msg.caption ||
             "Por favor revisa este comprobante (CUS, número de recibo, cuenta destino y si parece real o alterado).";
 
-          console.log("Imagen recibida de", chatId, "fileId:", fileId);
-
-          let imagen = null;
-          if (fileId) {
-            const mediaUrl = await obtenerUrlArchivoTelegram(fileId);
-            if (mediaUrl) {
-              imagen = await descargarImagenBase64(mediaUrl);
-            }
+          let imagenDataUrl = null;
+          const mediaUrl = await obtenerUrlArchivoTelegram(
+            botToken,
+            fotoMayorResolucion.file_id
+          );
+          if (mediaUrl) {
+            imagenDataUrl = await descargarImagenDataUrl(mediaUrl);
           }
 
-          const respuesta = await consultarGemini(
+          const respuesta = await consultarOpenRouter(
+            openRouterKey,
             `Usuario (${nombre}): ${caption}`,
-            imagen
+            imagenDataUrl
           );
-          await enviarTelegram(chatId, respuesta);
-        } else {
-          console.log("Tipo de mensaje no manejado en Telegram:", msg);
+          await enviarTelegram(botToken, chatId, respuesta);
         }
-      } else {
-        console.log("Evento POST sin mensaje de usuario:", JSON.stringify(update));
       }
 
       return res.status(200).json({ ok: true });
