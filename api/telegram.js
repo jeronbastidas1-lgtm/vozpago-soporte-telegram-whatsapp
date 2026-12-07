@@ -1,6 +1,6 @@
 const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN ||
-  "9132331133:AAGXtOdqS2hpm-gubSH72kuAZQOlFSQU_po";
+  "9132331133:AAG39kBCL3WJ0mAgZSWfqTRJlB-OE1nnCvs";
 
 const SYSTEM_PROMPT = `
 Eres el asistente de soporte oficial de VozPago (creado por WNO "Wanketeros").
